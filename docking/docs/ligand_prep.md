@@ -1,12 +1,12 @@
 # Ligand preparation record
 
 Companion to `docs/receptor_prep.md`. Records how each ligand went from a name in
-`config/ligands.csv` to a docking-ready PDBQT, and every choice made on the way.
+`data/ligands.csv` to a docking-ready PDBQT, and every choice made on the way.
 
 ## Step 00 — PubChem resolution (2026-11-13)
 
 `scripts/00_fetch_ligands.py` resolved all eight names against PubChem and wrote the CID and
-InChIKey back into `config/ligands.csv`. The InChIKeys below are the resolved values, not typed
+InChIKey back into `data/ligands.csv`. The InChIKeys below are the resolved values, not typed
 ones. Heavy-atom counts returned by PubChem agree with RDKit parsing of the stored isomeric
 SMILES for all eight compounds.
 
@@ -48,12 +48,16 @@ taxanes and digoxin are fully specified. Three ligands are not, and they are not
 | zosuquidar | 3 | 1 | a **ring carbon** (neighbours N, C, C) | real ambiguity; pick the configuration that matches the deposited `ZQU` in 7A6F and record the choice |
 | verapamil | 0 | 1 | the single benzylic quaternary carbon | verapamil is used clinically as a **racemate**; decide explicitly whether to dock one enantiomer or both, and say which |
 
-## Still to be done in step 10
+## Step 10 — 3D conformers, stereochemistry checks, pH 7.4 protonation, and PDBQT (2026-12-11)
 
-- Embed 3D for the five 2D-only ligands (RDKit ETKDG, multiple conformers, MMFF minimization).
-- Verify generated taxane stereochemistry against `TA1` extracted from 6QEX.
-- Resolve the zosuquidar centre against `ZQU`; decide verapamil enantiomer handling.
-- Protonation at pH 7.4, plus the planned neutral variants for the basic amines
-  (zosuquidar, vincristine, verapamil).
-- Meeko conversion to PDBQT; record torsion-tree root and the number of active torsions, which for
-  the taxanes will be near Vina's practical limit.
+`scripts/10_prepare_ligands.py` generated `13` ligand variants under `data/prepared/ligands/` (plus `4` crystallographic reference `.pdbqt` files in `data/prepared/receptor/refs/` for self-docking validation), recorded in `data/prepared/ligands/manifest.csv`:
+
+- **3D embedding (2D-only ligands):** RDKit `ETKDGv3` (25 conformers, seed `42`) + `MMFF94s` minimization selected lowest-energy 3D conformers for `paclitaxel` (`222.05 kcal/mol`), `docetaxel` (`168.95 kcal/mol`), `cabazitaxel` (`185.86 kcal/mol`), `vincristine` (`268.11 kcal/mol`), and `digoxin` (`163.33 kcal/mol`).
+- **Taxane stereochemistry check:** `paclitaxel` matched `6QEX_TA1_1320` over `62/62` heavy atoms (`smi_match=True`, MCS RMSD `3.36 Å` before docking).
+- **Ambiguous stereocentres resolved:**
+  - `zosuquidar`: resolved against `7A6F_ZQU_1301` (`exact_3d_match(r, ref_centers={0: 'R', 1: 'S', 5: 'r', 21: 'R'})`).
+  - `verapamil`: clinical racemate prepared explicitly as both `(R)` (`verapamil_R`, `134.83 kcal/mol`) and `(S)` (`verapamil_S`, `135.00 kcal/mol`).
+- **Protonation at pH 7.4 (Open Babel `OBPhModel::CorrectForPH`):**
+  - Charged at pH 7.4: `zosuquidar` (`+2`), `vincristine` (`+2`), `verapamil_R` / `verapamil_S` (`+1`), each paired with a `*_neutral` sensitivity variant (`q=0`).
+  - Neutral at pH 7.4: `paclitaxel`, `docetaxel`, `cabazitaxel`, `digoxin`, `diazepam` (`q=0`).
+- **Meeko PDBQT torsion trees:** taxanes (`21` active torsions, `torsdof=17`), `vincristine` (`18` active, `torsdof=13`), `verapamil` and `digoxin` (`13` active, `torsdof=13`), `zosuquidar` (`7` active, `torsdof=7`), `diazepam` (`5` active, `torsdof=1`).

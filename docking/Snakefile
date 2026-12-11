@@ -1,0 +1,104 @@
+# ============================================================
+# Taxanes vs. human ABCB1 (P-glycoprotein) molecular docking pipeline.
+# Usage (from this folder):
+#   snakemake -n --use-conda
+#   snakemake --use-conda --cores 2
+# ============================================================
+
+from pathlib import Path
+
+configfile: "config.yaml"
+
+ENV = "envs/docking.yaml"
+PYTHON = ".venv/bin/python" if Path(".venv/bin/python").exists() else "python3"
+RECEPTORS = list(config["receptors"].keys())
+DOCKABLE_RECEPTORS = [p for p, spec in config["receptors"].items() if spec.get("dock", True)]
+
+
+rule all:
+    input:
+        "data/raw/pdb/manifest.csv",
+        "data/raw/pdb/entities.csv",
+        "data/raw/ligands/properties.csv",
+        expand("data/prepared/receptor/{pdb}.pdbqt", pdb=DOCKABLE_RECEPTORS),
+        "data/prepared/receptor/boxes.yaml",
+        "data/prepared/receptor/receptor_prep_summary.csv",
+        "data/prepared/ligands/manifest.csv",
+
+
+# ------------------------------------------------------------
+# Step 00 — Fetch and verify receptors and ligands
+# ------------------------------------------------------------
+rule fetch_receptors:
+    input:
+        config="config.yaml",
+    output:
+        manifest="data/raw/pdb/manifest.csv",
+        entities="data/raw/pdb/entities.csv",
+        cifs=expand("data/raw/pdb/{pdb}.cif", pdb=RECEPTORS),
+    conda:
+        ENV
+    log:
+        "logs/fetch_receptors.log",
+    shell:
+        "{PYTHON} scripts/00_fetch_receptors.py --config {input.config} > {log} 2>&1"
+
+
+rule fetch_ligands:
+    input:
+        ligands=config["ligands_table"],
+    output:
+        properties="data/raw/ligands/properties.csv",
+    conda:
+        ENV
+    log:
+        "logs/fetch_ligands.log",
+    shell:
+        "{PYTHON} scripts/00_fetch_ligands.py --ligands {input.ligands} > {log} 2>&1"
+
+
+# ------------------------------------------------------------
+# Step 10 — Receptor and ligand preparation (pH 7.4, 3D, PDBQT)
+# ------------------------------------------------------------
+rule prepare_receptors:
+    input:
+        config="config.yaml",
+        cifs=expand("data/raw/pdb/{pdb}.cif", pdb=DOCKABLE_RECEPTORS),
+    output:
+        pdbqts=expand("data/prepared/receptor/{pdb}.pdbqt", pdb=DOCKABLE_RECEPTORS),
+        pdbs=expand("data/prepared/receptor/{pdb}.pdb", pdb=DOCKABLE_RECEPTORS),
+        boxes="data/prepared/receptor/boxes.yaml",
+        summary="data/prepared/receptor/receptor_prep_summary.csv",
+        refs=[
+            "data/prepared/receptor/refs/6QEX_TA1_1320.pdb",
+            "data/prepared/receptor/refs/7A6F_ZQU_1301.pdb",
+            "data/prepared/receptor/refs/7A6F_ZQU_1302.pdb",
+            "data/prepared/receptor/refs/7A69_R1Q_1400.pdb",
+        ],
+    conda:
+        ENV
+    log:
+        "logs/prepare_receptors.log",
+    shell:
+        "{PYTHON} scripts/10_prepare_receptors.py --config {input.config} > {log} 2>&1"
+
+
+rule prepare_ligands:
+    input:
+        config="config.yaml",
+        ligands=config["ligands_table"],
+        properties="data/raw/ligands/properties.csv",
+        refs=[
+            "data/prepared/receptor/refs/6QEX_TA1_1320.pdb",
+            "data/prepared/receptor/refs/7A6F_ZQU_1301.pdb",
+            "data/prepared/receptor/refs/7A6F_ZQU_1302.pdb",
+            "data/prepared/receptor/refs/7A69_R1Q_1400.pdb",
+        ],
+    output:
+        manifest="data/prepared/ligands/manifest.csv",
+    conda:
+        ENV
+    log:
+        "logs/prepare_ligands.log",
+    shell:
+        "{PYTHON} scripts/10_prepare_ligands.py --config {input.config} --ligands {input.ligands} > {log} 2>&1"

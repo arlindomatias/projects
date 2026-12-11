@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Step 00 — download the ABCB1 receptor structures listed in config/targets.yaml.
+"""Step 00 — download the ABCB1 receptor structures listed in config.yaml.
 
 Downloads mmCIF (required) and legacy PDB (best effort) from RCSB, then verifies
 each file against the config instead of trusting it:
 
-  * resolution reported in the file vs. `resolution` in targets.yaml
+  * resolution reported in the file vs. `resolution` in config.yaml
   * presence of the declared `reference_ligand` chemical component
   * polymer entities and their chain IDs, so the preparation step can decide
     which chains are Fab fragments rather than guessing
@@ -135,7 +135,7 @@ def download(pdb_id: str, out_dir: Path, force: bool, logger) -> dict[str, Path 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--config", default="config/targets.yaml")
+    parser.add_argument("--config", default="config.yaml")
     parser.add_argument("--outdir", default="data/raw/pdb")
     parser.add_argument("--only", nargs="*", metavar="PDB", help="restrict to these PDB IDs")
     parser.add_argument("--force", action="store_true", help="re-download even if the file exists")

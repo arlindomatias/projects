@@ -32,23 +32,34 @@ affinity/pose hypotheses to be read against published transport data.
 ## Layout
 
 ```
-config/        all parameters (targets, ligands, docking boxes)
+Snakefile      Snakemake workflow orchestrating all pipeline steps
+config.yaml    all parameters (targets, docking boxes, protocol settings)
+envs/          conda environment files (docking.yaml, docking.lock.yml)
 scripts/       numbered CLI steps: 00_fetch, 10_prepare, 20_dock, 30_analyze
-workflow/      Snakefile
-data/          raw downloads (versioned) and prepared inputs (gitignored, regenerable)
-results/       poses, score tables, figures
+data/          ligand table (ligands.csv), raw downloads, prepared inputs, and docking poses
+results/       final result tables only (.csv / .tsv)
+plots/         all figures (.png / .pdf / .svg)
+reports/       self-contained HTML report (report.html) and session/tool versions
+cache/         cached external downloads and intermediate annotations
+logs/          per-rule and per-step run logs
 docs/          receptor preparation, validation, decision log
-notebooks/     exploratory analysis and reporting
 ```
 
 ## Setup
 
 ```bash
-conda env create -f environment.yml     # or environment.lock.yml for the exact resolved versions
+conda env create -f envs/docking.yaml     # or envs/docking.lock.yml for exact resolved versions
 conda activate docking
 ```
 
-## Running the fetch step
+## Running
+
+```bash
+snakemake -n --use-conda
+snakemake --use-conda --cores 2
+```
+
+Or run step 00 directly:
 
 ```bash
 python scripts/00_fetch_receptors.py    # downloads and verifies the 7 structures
@@ -56,8 +67,8 @@ python scripts/00_fetch_ligands.py      # resolves the 8 ligands against PubChem
 ```
 
 Both steps verify rather than trust: the receptor step fails if a file's resolution or reference
-ligand disagrees with `config/targets.yaml`, and the ligand step writes the resolved CIDs and
-InChIKeys back into `config/ligands.csv` so no identifier is ever taken from memory.
+ligand disagrees with `config.yaml`, and the ligand step writes the resolved CIDs and
+InChIKeys back into `data/ligands.csv` so no identifier is ever taken from memory.
 
 ## Status
 

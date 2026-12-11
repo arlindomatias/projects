@@ -5,7 +5,7 @@ channels:
 dependencies:
   # 3.10 rather than 3.11: that is what the stack below actually resolves to on
   # conda-forge/bioconda with vina, pymol-open-source and snakemake together.
-  # environment.lock.yml records the exact resolved versions of a working env.
+  # docking.lock.yml records the exact resolved versions of a working env.
   - python=3.10
   # Docking engines
   - vina=1.2.*            # AutoDock Vina (CLI + Python bindings)

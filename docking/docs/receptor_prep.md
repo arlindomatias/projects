@@ -7,7 +7,7 @@ resulting PDBQT path.
 ## Step 00 — download and verification (2026-11-13)
 
 `scripts/00_fetch_receptors.py` downloaded all seven structures from RCSB (mmCIF + legacy PDB,
-both formats available for every entry) and checked each file against `config/targets.yaml`
+both formats available for every entry) and checked each file against `config.yaml`
 rather than trusting the config. **All seven passed**: the resolution in
 `_em_3d_reconstruction.resolution` matched the configured value exactly, and every declared
 reference ligand was found among the file's chemical components.
@@ -37,7 +37,7 @@ Taken from the entity table the step writes to `data/raw/pdb/entities.csv`:
 | 6C0V | ABCB1 — chain **A** | — (no Fab in this deposition) | — |
 
 So the rule is uniform: **keep chain A, delete chains B and C.** This is now recorded as
-`keep_chains` / `fab_chains` in `config/targets.yaml`.
+`keep_chains` / `fab_chains` in `config.yaml`.
 
 ### Heteroatom inventory (observed, per structure)
 
@@ -47,11 +47,15 @@ So the rule is uniform: **keep chain A, delete chains B and C.** This is now rec
 - `ATP` + `MG` occur **only in 6C0V**, which is not docked.
 - No crystallographic waters are deposited in any of these cryo-EM models.
 
-### Still to be done in step 10
+## Step 10 — receptor cleaning, alignment, protonation, and PDBQT (2026-12-11)
 
-- Missing residues / side chains: **not yet assessed.** At 3.2–3.9 Å these models are expected to
-  have unmodelled loops (notably the linker between the two halves). Each gap must be listed here
-  with the decision taken (rebuilt with PDBFixer vs. left missing); large gaps are not modelled
-  silently.
-- Hydrogens and protonation at pH 7.4 (`pdb2pqr`/PROPKA), then PDBQT via Meeko.
-- Residue numbering must be checked against UniProt P08183 before any cavity residue is quoted.
+`scripts/10_prepare_receptors.py` prepared all six dockable receptors (`6QEX`, `7A6F`, `7A69`, `7A65`, `7A6C`, `7A6E`; `6C0V` skipped as `dock: false`):
+
+- **Chain selection & heteroatoms:** Kept only chain `A`; dropped Fab chains `B`/`C`, `NAG`, `3PE`, and `CLR` (also generated `<PDB>_with_clr.pdbqt` sensitivity variants via `--with-cholesterol`).
+- **Structural alignment:** Non-primary structures were superposed onto `6QEX` chain `A` over 624 shared TMD Cα atoms (`40–370`, `700–1010`), giving TMD Cα RMSDs of `1.198 Å` (`7A6F`), `1.025 Å` (`7A69`), `1.159 Å` (`7A65`), `1.148 Å` (`7A6C`), and `0.995 Å` (`7A6E`).
+- **Missing residues & heavy atoms:** Cryo-EM gaps were left unmodeled (`fixer.missingResidues = {}`): `630–694` (63-aa linker) in all six structures, plus `85–104` (18-aa ECL1 gap) in `7A6F`/`7A69`/`7A65`/`7A6C`/`7A6E`. `PDBFixer` found `0` missing sidechain heavy atoms and added `1` missing terminal (`OXT`) per chain.
+- **Protonation & PDBQT:** OpenMM `Modeller.addHydrogens` (`amber14-all.xml`, pH `7.4`) followed by rigid AD4/Vina PDBQT conversion produced `18,587` total atoms / `2,040` polar `HD` atoms for `6QEX` and `18,319` total atoms / `2,006–2,007` polar `HD` atoms for the `7A6x` structures (`data/prepared/receptor/receptor_prep_summary.csv`).
+- **Docking boxes (`data/prepared/receptor/boxes.yaml`):**
+  - `taxane_site`: centered on `6QEX:TA1:1320` `[173.330, 166.743, 161.482]`, size `[26, 26, 26]` Å.
+  - `modulator_site`: centered on the combined centroid of `7A6F:ZQU:1301+1302` `[173.883, 167.005, 163.473]`, size `[26, 26, 26]` Å.
+  - `whole_cavity`: bounding box of the 18 cavity residues (`Leu65..Gln990`) in `6QEX` + `4.0 Å` padding per side: center `[172.681, 167.828, 158.372]`, size `[28.36, 33.54, 32.12]` Å.

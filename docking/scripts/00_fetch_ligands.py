@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Step 00 — resolve the ligand set against PubChem and download 3D conformers.
 
-`config/ligands.csv` is authored with names only. This step resolves each name to
+`data/ligands.csv` is authored with names only. This step resolves each name to
 a CID and an InChIKey, writes them back into the config (so no identifier is ever
 typed from memory), and stores the isomeric SMILES plus a 3D conformer.
 
@@ -12,7 +12,7 @@ Outputs
   data/raw/ligands/<name>.sdf          3D conformer (2D only if PubChem has no 3D)
   data/raw/ligands/<name>.smi          isomeric SMILES
   data/raw/ligands/properties.csv      CID, InChIKey, formula, MW, heavy atoms, rotatable bonds
-  config/ligands.csv                   pubchem_cid and inchikey filled in
+  data/ligands.csv                     pubchem_cid and inchikey filled in
 
 Usage
   python scripts/00_fetch_ligands.py
@@ -136,7 +136,7 @@ def fetch_structure(cid: int, out_path: Path, force: bool, logger) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--ligands", default="config/ligands.csv")
+    parser.add_argument("--ligands", default="data/ligands.csv")
     parser.add_argument("--outdir", default="data/raw/ligands")
     parser.add_argument("--only", nargs="*", metavar="NAME", help="restrict to these ligand names")
     parser.add_argument("--force", action="store_true", help="re-download structures and overwrite stored identifiers")

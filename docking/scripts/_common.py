@@ -25,7 +25,7 @@ _MAX_RETRIES = 4
 
 
 def repo_root() -> Path:
-    """Project root, i.e. the directory that holds config/ and scripts/."""
+    """Project root, i.e. the directory that holds config.yaml and scripts/."""
     env = os.environ.get("DOCKING_ROOT")
     if env:
         return Path(env).resolve()
