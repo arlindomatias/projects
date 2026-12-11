@@ -27,6 +27,9 @@ Circulating microRNA (small RNA-seq) analysis, in its own repository ([arlindoma
 
 - [GSE260661](https://github.com/arlindomatias/micro-rna-seq/tree/main/GSE260661): Snakemake + edgeR re-analysis of plasma miRNAs from 8 colorectal cancer patients sampled at 2–3 and 6–8 FOLFOX cycles (paired design, no control group), with the change related to chemotherapy-induced peripheral neuropathy and validated-target enrichment. **Report:** [Circulating miRNAs during FOLFOX chemotherapy](https://arlindomatias.github.io/micro-rna-seq/GSE260661/reports/report.html).
 
+## * [text-mining](https://github.com/arlindomatias/text-mining)
+Python text mining of a PubMed corpus on chemotherapy-related cognitive impairment ("chemobrain"), in its own repository ([arlindomatias/text-mining](https://github.com/arlindomatias/text-mining)): bibliometrics (authors, journals, countries, MeSH terms, Lotka's law, collaboration and co-occurrence networks, thematic map and evolution), word frequencies, NMF topic modelling and biomedical entity counts (genes, diseases, drugs) from PubTator3.
+
 ## * [text_analysis](text_analysis)
 Codes for analysis of text data with R and Python, including:
 
