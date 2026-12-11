@@ -30,17 +30,6 @@ Circulating microRNA (small RNA-seq) analysis, in its own repository ([arlindoma
 ## * [text-mining](https://github.com/arlindomatias/text-mining)
 Python text mining of a PubMed corpus on chemotherapy-related cognitive impairment ("chemobrain"), in its own repository ([arlindomatias/text-mining](https://github.com/arlindomatias/text-mining)): bibliometrics (authors, journals, countries, MeSH terms, Lotka's law, collaboration and co-occurrence networks, thematic map and evolution), word frequencies, NMF topic modelling and biomedical entity counts (genes, diseases, drugs) from PubTator3.
 
-## * [text_analysis](text_analysis)
-Codes for analysis of text data with R and Python, including:
-
-- Bibliometric analysis
-
-- Natural language processing and text annotation
-
-  <img width="1848" height="2017" alt="STRING network" src="https://github.com/user-attachments/assets/afa6b867-02e5-4c17-860e-6db27543dec2" />
-
-- Extracting biomedical texts from NCBI with E-Utility
-
 ## * [miscellaneous](miscellaneous)
 Miscellaneous codes with different purposes.
 
