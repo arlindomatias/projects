@@ -24,7 +24,10 @@ dependencies:
   - plip
   - prolif
   # Visualization and reporting
-  - pymol-open-source
+  # Pin the open-source build. Do NOT add the `schrodinger` channel or the `pymol`
+  # bundle: it installs a second PyMOL into the same prefix, clobbers `bin/pymol`
+  # with the 2.5.0 entrypoint and leaves the Qt GUI broken under PyQt5.
+  - pymol-open-source=3.0.0
   - py3dmol
   - matplotlib
   - seaborn
