@@ -81,9 +81,9 @@ keep_cholesterol: false   # sensitivity check runs with true
 # from the centroid of the crystallographic reference ligand.
 engine: vina
 exhaustiveness:
-  taxane_site: 32
-  modulator_site: 32
-  whole_cavity: 64
+  taxane_site: 8
+  modulator_site: 8
+  whole_cavity: 16
 num_modes: 20
 energy_range: 4
 n_seeds: 10               # independent runs per ligand x site x receptor

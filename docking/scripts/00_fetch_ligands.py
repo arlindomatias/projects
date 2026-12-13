@@ -240,8 +240,13 @@ def main() -> int:
         )
 
     # Write identifiers back into the config, preserving column order.
+    # Ensure the newly-resolved columns exist in the header even if absent originally.
+    fieldnames = list(fieldnames)
+    for col in ("pubchem_cid", "inchikey"):
+        if col not in fieldnames:
+            fieldnames.append(col)
     with ligands_csv.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
     logger.info("identifiers written back to %s", ligands_csv.relative_to(root))

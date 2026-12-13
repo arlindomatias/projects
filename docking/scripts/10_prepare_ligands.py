@@ -25,12 +25,10 @@ import csv
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 from meeko import MoleculePreparation, PDBQTWriterLegacy
 from openbabel import pybel
 from rdkit import Chem
 from rdkit.Chem import AllChem, rdFMCS, rdMolAlign
-from rdkit.Geometry import Point3D
 
 from _common import load_yaml, repo_root, setup_logging
 
@@ -109,8 +107,8 @@ def _apply_protonation_ph(mol_3d: Chem.Mol, ph: float) -> tuple[Chem.Mol, int, s
     # Relax hydrogens only (restrain heavy atoms) if formal charges changed so NH+ geometry is clean.
     if changed and prot_h.GetNumConformers() > 0:
         ff_props = AllChem.MMFFGetMoleculeProperties(prot_h, mmffVariant="MMFF94s")
-        if ff_props is not None:
-            ff = AllChem.MMFFGetMoleculeForceField(prot_h, ff_props)
+        ff = AllChem.MMFFGetMoleculeForceField(prot_h, ff_props) if ff_props is not None else None
+        if ff is not None:
             for atom in prot_h.GetAtoms():
                 if atom.GetAtomicNum() > 1:
                     ff.MMFFAddPositionConstraint(atom.GetIdx(), 0.0, 500.0)
@@ -300,7 +298,10 @@ def main() -> int:
         name = row["name"].strip()
         if selected is not None and name.lower() not in selected:
             continue
-        props = prop_by_name[name.lower()]
+        props = prop_by_name.get(name.lower())
+        if props is None:
+            logger.error("%s: not found in properties.csv (step 00 may have skipped it)", name)
+            continue
         smiles = props["isomeric_smiles"]
         conf_src = props["conformer_source"]
         mol_base = Chem.MolFromSmiles(smiles)
@@ -387,11 +388,14 @@ def main() -> int:
                 )
 
     manifest_path = out_dir / "manifest.csv"
-    with manifest_path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(manifest_rows[0]))
-        writer.writeheader()
-        writer.writerows(manifest_rows)
-    logger.info("wrote %s (%d variants)", manifest_path.relative_to(root), len(manifest_rows))
+    if manifest_rows:
+        with manifest_path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=list(manifest_rows[0]))
+            writer.writeheader()
+            writer.writerows(manifest_rows)
+        logger.info("wrote %s (%d variants)", manifest_path.relative_to(root), len(manifest_rows))
+    else:
+        logger.warning("no ligand variants were prepared; manifest not written")
 
     # Also convert crystallographic reference ligands (for self-docking validation in step 20)
     # preserving exact deposited heavy-atom coordinates.

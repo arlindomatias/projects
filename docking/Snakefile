@@ -14,6 +14,14 @@ PYTHON = ".venv/bin/python" if Path(".venv/bin/python").exists() else "python3"
 RECEPTORS = list(config["receptors"].keys())
 DOCKABLE_RECEPTORS = [p for p, spec in config["receptors"].items() if spec.get("dock", True)]
 
+receptors_ligands_list = [
+    "paclitaxel", "docetaxel", "cabazitaxel", 
+    "zosuquidar", "zosuquidar_neutral",
+    "vincristine", "vincristine_neutral",
+    "verapamil_S", "verapamil_S_neutral",
+    "verapamil_R", "verapamil_R_neutral",
+    "digoxin", "diazepam"
+]
 
 rule all:
     input:
@@ -24,7 +32,8 @@ rule all:
         "data/prepared/receptor/boxes.yaml",
         "data/prepared/receptor/receptor_prep_summary.csv",
         "data/prepared/ligands/manifest.csv",
-
+        "data/prepared/validation_passed.txt",
+        "data/docking/.docking_done",
 
 # ------------------------------------------------------------
 # Step 00 — Fetch and verify receptors and ligands
@@ -43,7 +52,6 @@ rule fetch_receptors:
     shell:
         "{PYTHON} scripts/00_fetch_receptors.py --config {input.config} > {log} 2>&1"
 
-
 rule fetch_ligands:
     input:
         ligands=config["ligands_table"],
@@ -55,7 +63,6 @@ rule fetch_ligands:
         "logs/fetch_ligands.log",
     shell:
         "{PYTHON} scripts/00_fetch_ligands.py --ligands {input.ligands} > {log} 2>&1"
-
 
 # ------------------------------------------------------------
 # Step 10 — Receptor and ligand preparation (pH 7.4, 3D, PDBQT)
@@ -82,7 +89,6 @@ rule prepare_receptors:
     shell:
         "{PYTHON} scripts/10_prepare_receptors.py --config {input.config} > {log} 2>&1"
 
-
 rule prepare_ligands:
     input:
         config="config.yaml",
@@ -102,3 +108,41 @@ rule prepare_ligands:
         "logs/prepare_ligands.log",
     shell:
         "{PYTHON} scripts/10_prepare_ligands.py --config {input.config} --ligands {input.ligands} > {log} 2>&1"
+
+# ------------------------------------------------------------
+# Step 20 — Docking and validation
+# ------------------------------------------------------------
+rule validate_docking:
+    input:
+        config="config.yaml",
+        receptor_pdbqts=expand("data/prepared/receptor/{pdb}.pdbqt", pdb=DOCKABLE_RECEPTORS),
+        ligand_manifest="data/prepared/ligands/manifest.csv",
+        refs=[
+            "data/prepared/receptor/refs/6QEX_TA1_1320.pdb",
+            "data/prepared/receptor/refs/7A6F_ZQU_1301.pdb",
+            "data/prepared/receptor/refs/7A6F_ZQU_1302.pdb",
+            "data/prepared/receptor/refs/7A69_R1Q_1400.pdb",
+        ],
+    output:
+        pass_file="data/prepared/validation_passed.txt",
+    conda:
+        ENV
+    log:
+        "logs/validate_docking.log",
+    shell:
+        "{PYTHON} scripts/20_dock.py --config {input.config} --validate"
+
+rule dock_matrix:
+    input:
+        config="config.yaml",
+        receptor_pdbqts=expand("data/prepared/receptor/{pdb}.pdbqt", pdb=DOCKABLE_RECEPTORS),
+        ligand_manifest="data/prepared/ligands/manifest.csv",
+        validation_passed="data/prepared/validation_passed.txt",
+    output:
+        sentinel="data/docking/.docking_done",
+    conda:
+        ENV
+    log:
+        "logs/dock_matrix.log",
+    shell:
+        "{PYTHON} scripts/20_dock.py --config {input.config} --dock && touch {output.sentinel}"

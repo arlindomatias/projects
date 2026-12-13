@@ -373,7 +373,10 @@ def main() -> int:
             extracted = _extract_reference_ligands(pdb_id, model, str(ref_lig), refs_dir, keep_chain=main_chain)
             ref_records.extend(extracted)
             for item in extracted:
-                logger.info("  extracted ref %s %d (%d atoms, center %s)", item["resname"], item["resseq"], item["n_atoms"], item["centroid"])
+                logger.info(
+                    "  extracted ref %s %d (%d atoms, center %s)",
+                    item["resname"], item["resseq"], item["n_atoms"], item["centroid"],
+                )
 
         # Export protein-only chain A for PDBFixer + OpenMM protonation.
         io_writer = PDBIO()
@@ -432,11 +435,14 @@ def main() -> int:
         )
 
     summary_path = out_dir / "receptor_prep_summary.csv"
-    with summary_path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(summary_rows[0]))
-        writer.writeheader()
-        writer.writerows(summary_rows)
-    logger.info("wrote %s", summary_path.relative_to(root))
+    if summary_rows:
+        with summary_path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=list(summary_rows[0]))
+            writer.writeheader()
+            writer.writerows(summary_rows)
+        logger.info("wrote %s", summary_path.relative_to(root))
+    else:
+        logger.warning("no receptors were prepared; summary not written")
 
     # Build docking boxes using aligned reference ligand centroids and 6QEX cavity bounds.
     sites_cfg = cfg.get("sites", {})
@@ -471,7 +477,8 @@ def main() -> int:
     }
 
     boxes_path = out_dir / "boxes.yaml"
-    boxes_path.write_text(yaml.safe_dump({"sites": boxes, "reference_ligands": ref_records}, sort_keys=False), encoding="utf-8")
+    boxes_data = {"sites": boxes, "reference_ligands": ref_records}
+    boxes_path.write_text(yaml.safe_dump(boxes_data, sort_keys=False), encoding="utf-8")
     logger.info("wrote docking boxes to %s", boxes_path.relative_to(root))
     return 0
 
