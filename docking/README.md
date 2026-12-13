@@ -72,10 +72,10 @@ InChIKeys back into `data/ligands.csv` so no identifier is ever taken from memor
 
 ## Status
 
-Protocol defined (see `CLAUDE.md`) and **step 00 complete**: all seven receptors downloaded and
-verified against the deposited mmCIF, all eight ligands resolved on PubChem. See
-`docs/receptor_prep.md` for the verification record.
+Protocol defined (see `CLAUDE.md`), **step 00 complete**, and **step 10 complete**:
+- All 6 dockable ABCB1 receptors (`6QEX`, `7A6F`, `7A69`, `7A65`, `7A6C`, `7A6E`) cleaned (chain A only, Fab chains dropped), aligned to `6QEX`, protonated at pH 7.4, and converted to `.pdbqt` (`data/prepared/receptor/receptor_prep_summary.csv`, `boxes.yaml`).
+- All 8 ligands (13 protonation/enantiomer variants + 4 crystal reference poses) embedded/checked in 3D, protonated at pH 7.4, and converted to `.pdbqt` (`data/prepared/ligands/manifest.csv`).
 
-Next: step 10 — receptor cleaning (keep chain A, drop the Fab chains B/C), local 3D generation for
-the five ligands PubChem has no 3D record for, protonation at pH 7.4 — then the self-docking
-validation gate.
+See `docs/receptor_prep.md` and `docs/ligand_prep.md` for the verification records.
+
+Next: **step 20** — self-docking validation gate (`TA1` in `6QEX`, `ZQU` in `7A6F`, `R1Q` in `7A69`, RMSD ≤ 2.5 Å) before launching the full docking matrix.
