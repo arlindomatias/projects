@@ -12,76 +12,144 @@ import sys
 from pathlib import Path
 from typing import List
 
+import numpy as np
+
 from rdkit import Chem
-import rdkit.Chem.rdmolops as rdMolOps
 
 from _common import load_yaml, repo_root, setup_logging
 
 ROOT = repo_root()
 
 
-def _clean_pdb_for_rdkit(pdb_path: Path) -> Path:
-    """Truncate ATOM/HETATM lines to standard PDB width (80 cols) so RDKit can parse
-    Vina's PDBQT-style output (which has extra atom-type columns beyond col 80).
+def _parse_pdb_coords(pdb_path: Path) -> tuple[np.ndarray, list[str]] | None:
+    """Extract heavy-atom ATOM/HETATM coordinates from a PDB or Vina PDBQT file.
 
-    Returns the path to a cleaned temporary PDB file.
+    Returns (coords Nx3 array, element symbols list) or None on failure.
+
+    Element determination strategy:
+    1. Try the standard PDB element column (cols 77-78, 1-based = line[76:78]).
+       Works for reference PDB files and Vina atom types that happen to be valid
+       elements (e.g. "C", "N", "O", "S").
+    2. Fall back to the atom-name column (cols 13-16, 1-based = line[12:16]).
+       Vina PDBQT always puts the base element letter here (" C  ", " O  ", " N  "),
+       even when the AutoDock atom type in the last column is "A" (aromatic C),
+       "OA" (H-acceptor O), "NA" (H-acceptor N), etc.
+    3. Meeko glue atoms (pseudo-atoms for ring flexibility) have name " G  " and
+       atom type "G0". Since "G" is not a chemical element, they are skipped.
+
+    H atoms (types H, HD, HS) are excluded; RMSD is computed on heavy atoms only.
     """
-    import tempfile
-    cleaned = []
-    with open(pdb_path, "r") as f:
-        for line in f:
-            if line.startswith(("ATOM", "HETATM")):
-                cleaned.append(line[:80])
-            else:
-                cleaned.append(line.rstrip("\n"))
-    tmp = Path(tempfile.mkstemp(suffix=".pdb")[1])
-    tmp.write_text("\n".join(cleaned))
-    return tmp
+    REAL_ELEMENTS = {
+        "HE", "LI", "BE", "B", "C", "N", "O", "F", "NE", "MG", "AL",
+        "SI", "P", "S", "CL", "AR", "K", "CA", "SC", "TI", "V", "CR", "MN", "FE",
+        "CO", "NI", "CU", "ZN", "GA", "GE", "AS", "SE", "BR", "KR", "RB", "SR",
+        "Y", "ZR", "NB", "MO", "TC", "RU", "RH", "PD", "AG", "CD", "IN", "SN",
+        "SB", "TE", "I", "XE", "NA",
+    }
+    # Single-letter heavy-atom elements (avoid false-positive check for "H")
+    REAL_ELEMENTS_1 = {"B", "C", "N", "O", "F", "P", "S", "K", "V", "Y", "I"}
+
+    coords = []
+    elements = []
+    try:
+        with open(pdb_path, "r") as f:
+            for line in f:
+                if not line.startswith(("ATOM", "HETATM")):
+                    continue
+                # PDB standard columns X=31-38, Y=39-46, Z=47-54 (1-based).
+                try:
+                    x = float(line[30:38])
+                    y = float(line[38:46])
+                    z = float(line[46:54])
+                except (ValueError, IndexError):
+                    continue
+
+                # --- element determination ---
+                # Primary: standard PDB element column (cols 77-78)
+                raw = line[76:78].strip().upper() if len(line) >= 78 else ""
+                alpha = "".join(c for c in raw if c.isalpha())[:2]
+                elem = alpha if (alpha in REAL_ELEMENTS or alpha in REAL_ELEMENTS_1) else ""
+
+                # Fallback: atom-name column (cols 13-16) when primary fails.
+                # Covers AutoDock/Meeko types like "A"→C, "OA"→O, "NA"→N.
+                if not elem:
+                    name_field = line[12:16] if len(line) >= 16 else ""
+                    for ch in name_field:
+                        if ch.isalpha():
+                            elem = ch.upper()
+                            break
+                    if elem not in REAL_ELEMENTS and elem not in REAL_ELEMENTS_1:
+                        continue  # unknown or Meeko glue atom ("G")
+
+                # Skip hydrogen atoms (types H, HD, HS in PDBQT).
+                if elem == "H":
+                    continue
+
+                coords.append([x, y, z])
+                elements.append(elem)
+    except Exception:
+        return None
+
+    if not coords:
+        return None
+
+    return np.array(coords, dtype=float), elements
+
+
+def _kabsch_rmsd(P: np.ndarray, Q: np.ndarray) -> float:
+    """Calculate RMSD between two Nx3 coordinate arrays using the Kabsch algorithm.
+
+    Assumes P and Q are already atom-aligned (same ordering).
+    """
+    if P.shape != Q.shape:
+        return -1.0
+
+    # Centroids
+    Pc = P.mean(axis=0)
+    Qc = Q.mean(axis=0)
+    Pc_c = P - Pc
+    Qc_c = Q - Qc
+
+    # Covariance matrix
+    H = Pc_c.T @ Qc_c
+
+    # SVD
+    U, S, Vt = np.linalg.svd(H)
+
+    # Rotation matrix (with reflection correction)
+    d = np.sign(np.linalg.det(Vt.T @ U.T))
+    D = np.diag([1.0, 1.0, d])
+    R = U @ D @ Vt
+
+    # Rotate P and compute RMSD
+    P_rot = Pc_c @ R
+    diff = P_rot - Qc_c
+    rmsd = np.sqrt(np.mean(np.sum(diff ** 2, axis=1)))
+    return float(rmsd)
 
 
 def calculate_rmsd(ref_pdb: Path, docked_pdb: Path) -> float:
     """Calculates RMSD between a reference pose and a docked pose.
 
-    Uses RDKit to align and calculate RMSD. Assumes both are the same ligand.
-    Returns -1.0 if either file cannot be loaded or compared.
+    Parses PDB coordinates directly and uses the Kabsch algorithm for optimal
+    superposition. Avoids RDKit's MolFromPDBFile which crashes (C++ abort) on
+    Vina's PDBQT-style output (extra columns, non-standard atom types).
+    Returns -1.0 if either file cannot be parsed or compared.
     """
-    try:
-        ref_mol = Chem.MolFromPDBFile(str(ref_pdb), removeHs=True, sanitize=False)
-    except Exception:
+    ref_result = _parse_pdb_coords(ref_pdb)
+    dock_result = _parse_pdb_coords(docked_pdb)
+
+    if ref_result is None or dock_result is None:
         return -1.0
 
-    docked_pdb_clean = _clean_pdb_for_rdkit(docked_pdb)
-    try:
-        docked_mol = Chem.MolFromPDBFile(str(docked_pdb_clean), removeHs=True, sanitize=False)
-    except Exception:
-        return -1.0
-    finally:
-        docked_pdb_clean.unlink(missing_ok=True)
+    ref_coords, ref_elems = ref_result
+    dock_coords, dock_elems = dock_result
 
-    if not ref_mol or not docked_mol:
+    # Atom-count must match for a valid comparison.
+    if ref_coords.shape[0] != dock_coords.shape[0]:
         return -1.0
 
-    try:
-        Chem.SanitizeMol(ref_mol)
-        Chem.SanitizeMol(docked_mol)
-    except Exception:
-        return -1.0
-
-    ref_mol = Chem.AddHs(ref_mol, addCoords=True)
-    docked_mol = Chem.AddHs(docked_mol, addCoords=True)
-
-    try:
-        ref_conf = ref_mol.GetConformer()
-        docked_conf = docked_mol.GetConformer()
-    except Exception:
-        return -1.0
-
-    # Best-effort atom-count alignment: only compare if counts match.
-    if ref_mol.GetNumAtoms() != docked_mol.GetNumAtoms():
-        return -1.0
-
-    rmsd = rdMolOps.RMSD(ref_conf, docked_conf)
-    return float(rmsd)
+    return _kabsch_rmsd(ref_coords, dock_coords)
 
 
 def run_vina(
