@@ -14,8 +14,6 @@ from typing import List
 
 import numpy as np
 
-from rdkit import Chem
-
 from _common import load_yaml, repo_root, setup_logging
 
 ROOT = repo_root()
@@ -251,8 +249,7 @@ def main() -> int:
 
             out_path = docking_dir / f"validation_{pdb_id}_{ligand_id}.pdb"
 
-            exhaustiveness_map = config.get("exhaustiveness", {})
-            exh = exhaustiveness_map.get(site_key, config.get("exhaustiveness", {}).get("taxane_site", 32))
+            exh = config.get("validation_exhaustiveness", 32)
 
             score = run_vina(
                 rec_path, lig_path, center, size,

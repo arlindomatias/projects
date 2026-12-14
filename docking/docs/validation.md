@@ -5,9 +5,9 @@ comparison is interpreted.
 
 | Receptor | Ligand | Symmetry-corrected RMSD (A) | Top-cluster seeds | Status |
 |---|---|---|---|---|
-| 6QEX | TA1 (taxol) | pending | pending | pending |
-| 7A6F | ZQU (zosuquidar) | pending | pending | pending |
-| 7A69 | R1Q (vincristine) | pending | pending | pending |
+| 6QEX | TA1 (taxol) | 4.313 (exh=8, failed) / pending (exh=32) | pending | FAIL — rerunning with exh=32 |
+| 7A6F | ZQU (zosuquidar) | pending (exh=32) | pending | pending |
+| 7A69 | R1Q (vincristine) | pending (exh=32) | pending | pending |
 
 Pass threshold: RMSD <= 2.5 A for the taxol reference. Failure means revising box, ligand
 flexibility or scoring function — not loosening the threshold.

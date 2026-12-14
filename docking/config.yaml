@@ -80,10 +80,19 @@ keep_cholesterol: false   # sensitivity check runs with true
 # AutoDock Vina parameters. Boxes are filled in after receptor preparation,
 # from the centroid of the crystallographic reference ligand.
 engine: vina
+# Exhaustiveness for the full docking matrix (kept low to fit single-workstation
+# wall-clock time; see CLAUDE.md §4 performance note and decisions.md 2026-12-13).
 exhaustiveness:
   taxane_site: 8
   modulator_site: 8
   whole_cavity: 16
+
+# Validation gate uses a higher value (single pair, num_modes=1) to improve
+# pose recovery without burdening the full matrix.  With the full ABCB1 receptor
+# exhaustiveness=8 → ~5 min/docking; =32 → ~20 min; =32 is the minimum for
+# taxol self-docking (RMSD 4.3 A at exh=8 → failed gate).
+validation_exhaustiveness: 32
+
 num_modes: 20
 energy_range: 4
 n_seeds: 10               # independent runs per ligand x site x receptor
