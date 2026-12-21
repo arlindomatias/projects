@@ -3,7 +3,7 @@ import shutil
 import cv2
 from deeplabcut.utils import auxiliaryfunctions
 
-cfg        = '/home/arlindo/Desktop/tail-arlindo-2026-10-10/config.yaml'
+cfg        = '/path/to/project/config.yaml'
 treino_dir = os.path.join(os.path.dirname(cfg), 'treino')
 EXTENSOES  = ('.mp4', '.avi', '.mov', '.mkv', '.m4v')
 

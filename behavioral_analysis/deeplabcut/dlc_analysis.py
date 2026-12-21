@@ -19,7 +19,7 @@ import deeplabcut
 # =====================================================================
 # CONFIGURAÇÃO
 # =====================================================================
-cfg         = '/home/arlindo/Desktop/tail-arlindo-2026-10-10/config.yaml'
+cfg         = '/path/to/project/config.yaml'
 project_dir = os.path.dirname(cfg)
 videos_dir  = os.path.join(project_dir, 'videos')
 
