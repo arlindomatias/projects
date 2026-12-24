@@ -30,8 +30,8 @@ Circulating microRNA (small RNA-seq) analysis, in the [omics-analyses](https://g
 ## * [text-mining](https://github.com/arlindomatias/text-mining)
 Python text mining of a PubMed corpus on chemotherapy-related cognitive impairment ("chemobrain"), in its own repository ([arlindomatias/text-mining](https://github.com/arlindomatias/text-mining)): bibliometrics (authors, journals, countries, MeSH terms, Lotka's law, collaboration and co-occurrence networks, thematic map and evolution), word frequencies, NMF topic modelling and biomedical entity counts (genes, diseases, drugs) from PubTator3.
 
-## * [entrez-gui](https://github.com/arlindomatias/entrez-gui)
-Desktop app (Electron, TypeScript, React) to search, fetch, link and export NCBI data with Entrez Direct, in its own repository ([arlindomatias/entrez-gui](https://github.com/arlindomatias/entrez-gui)).
+## * [entrez-gui](https://github.com/arlindomatias/softwares/tree/main/entrez-gui)
+Desktop app (Electron, TypeScript, React) to search, fetch, link and export NCBI data with Entrez Direct, now in [arlindomatias/softwares](https://github.com/arlindomatias/softwares).
 
 ## * [miscellaneous](https://github.com/arlindomatias/personal-projects/tree/main/miscellaneous)
 Miscellaneous codes with different purposes, now in [arlindomatias/personal-projects](https://github.com/arlindomatias/personal-projects).
